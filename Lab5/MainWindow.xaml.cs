@@ -243,7 +243,7 @@ namespace Lab5
                 "Line" or "LineShape" => new LineShape(x1, y1, x2, y2),
                 "Rectangle" or "RectangleShape" => new RectangleShape(x1, y1, x2, y2),
                 "Ellipse" or "EllipseShape" => new EllipseShape(x1, y1, x2, y2),
-                "Line with circles" or "LineWithCirclesShape" => new LineWithCirclesShape(x1, y1, x2, y2),
+                "Line with circles" or "Line with Circles" or "LineWithCirclesShape" => new LineWithCirclesShape(x1, y1, x2, y2),
                 "Cube" or "CubeShape" => new CubeShape(x1, y1, x2, y2),
                 _ => null
             };
