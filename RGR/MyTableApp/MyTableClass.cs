@@ -7,11 +7,12 @@ namespace MyTableApp
     public class MyTableClass
     {
         private readonly TableFileManager _fileManager;
-        private readonly Stack<List<string[]>> _undoStack;
+        // Стек попередніх станів таблиці (заголовки + рядки) для Ctrl + Z
+        private readonly Stack<(string[] headers, List<string[]> rows)> _undoStack;
 
-        public string[] Headers { get; private set; }
-        public List<string[]> Rows { get; private set; }
-        public string CurrentFilePath { get; set; }
+        public string[] Headers { get; private set; } = Array.Empty<string>();
+        public List<string[]> Rows { get; private set; } = new List<string[]>();
+        public string CurrentFilePath { get; set; } = string.Empty;
         public bool IsModified { get; private set; }
 
         public bool CanUndo => _undoStack.Count > 0;
@@ -19,22 +20,27 @@ namespace MyTableApp
         public MyTableClass()
         {
             _fileManager = new TableFileManager();
-            _undoStack = new Stack<List<string[]>>();
+            _undoStack = new Stack<(string[] headers, List<string[]> rows)>();
             CreateSampleTable();
         }
 
+        // Збереження копії поточного стану таблиці перед зміною
         private void SaveStateForUndo()
         {
-            List<string[]> snapshot = new List<string[]>();
+            string[] headersCopy = new string[Headers.Length];
+            Array.Copy(Headers, headersCopy, Headers.Length);
+
+            List<string[]> rowsCopy = new List<string[]>();
             foreach (string[] row in Rows)
             {
                 string[] rowCopy = new string[row.Length];
                 Array.Copy(row, rowCopy, row.Length);
-                snapshot.Add(rowCopy);
+                rowsCopy.Add(rowCopy);
             }
-            _undoStack.Push(snapshot);
+            _undoStack.Push((headersCopy, rowsCopy));
         }
 
+        // Початкова тестова таблиця
         public void CreateSampleTable()
         {
             Headers = new string[] { "Кафедра", "Шифр", "Норм", "Вибір", "Цикл", "Години", "Лекції", "Практ" };
@@ -47,28 +53,23 @@ namespace MyTableApp
                 new string[] { "Обчислювальної техніки", "П.4/с", "вар", "проф", "виб.студ", "150", "36", "36" }
             };
 
-            CurrentFilePath = null;
+            CurrentFilePath = string.Empty;
             IsModified = false;
             _undoStack.Clear();
         }
 
+        // Порожня таблиця з одним рядком
         public void CreateEmptyTable(int columnsCount = 5)
         {
             Headers = new string[columnsCount];
             for (int i = 0; i < columnsCount; i++)
-            {
                 Headers[i] = $"Стовпець {i + 1}";
-            }
 
-            Rows = new List<string[]>();
-            string[] emptyRow = new string[columnsCount];
+            Rows = new List<string[]> { new string[columnsCount] };
             for (int i = 0; i < columnsCount; i++)
-            {
-                emptyRow[i] = "";
-            }
-            Rows.Add(emptyRow);
+                Rows[0][i] = "";
 
-            CurrentFilePath = null;
+            CurrentFilePath = string.Empty;
             IsModified = false;
             _undoStack.Clear();
         }
@@ -104,10 +105,21 @@ namespace MyTableApp
             return true;
         }
 
+        // Перейменування стовпця із записом у стек відміни
+        public bool RenameColumn(int columnIndex, string newName)
+        {
+            if (columnIndex < 0 || columnIndex >= Headers.Length) return false;
+            if (string.IsNullOrWhiteSpace(newName) || Headers[columnIndex] == newName) return false;
+
+            SaveStateForUndo();
+            Headers[columnIndex] = newName.Trim();
+            IsModified = true;
+            return true;
+        }
+
         public void AddEmptyRow()
         {
             SaveStateForUndo();
-
             string[] newRow = new string[Headers.Length];
             for (int i = 0; i < newRow.Length; i++)
                 newRow[i] = "";
@@ -150,7 +162,9 @@ namespace MyTableApp
         {
             if (_undoStack.Count == 0) return false;
 
-            Rows = _undoStack.Pop();
+            var previousState = _undoStack.Pop();
+            Headers = previousState.headers;
+            Rows = previousState.rows;
             IsModified = true;
             return true;
         }

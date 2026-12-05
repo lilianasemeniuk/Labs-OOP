@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
+using System.Windows.Controls.Primitives;
 
 namespace MyTableApp
 {
@@ -81,6 +82,49 @@ namespace MyTableApp
             {
                 MainDataGrid.CommitEdit(DataGridEditingUnit.Cell, true);
                 e.Handled = true;
+            }
+        }
+
+        private void ColumnHeader_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (sender is DataGridColumnHeader header && header.Column != null)
+            {
+                e.Handled = true;
+                int colIndex = header.Column.DisplayIndex;
+                string currentName = _tableModel.Headers[colIndex];
+
+                Window dialog = new Window
+                {
+                    Title = "Назва стовпця",
+                    Width = 320,
+                    Height = 145,
+                    WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                    Owner = this,
+                    ResizeMode = ResizeMode.NoResize
+                };
+
+                StackPanel panel = new StackPanel { Margin = new Thickness(12) };
+                panel.Children.Add(new TextBlock { Text = "Введіть нову назву стовпця:", Margin = new Thickness(0, 0, 0, 6) });
+
+                TextBox inputBox = new TextBox { Text = currentName, Padding = new Thickness(4) };
+                inputBox.SelectAll();
+                panel.Children.Add(inputBox);
+
+                Button okBtn = new Button { Content = "OK", Width = 75, Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Right, IsDefault = true };
+                okBtn.Click += (s, args) => { dialog.DialogResult = true; };
+                panel.Children.Add(okBtn);
+
+                dialog.Content = panel;
+                inputBox.Focus();
+
+                if (dialog.ShowDialog() == true)
+                {
+                    if (_tableModel.RenameColumn(colIndex, inputBox.Text))
+                    {
+                        RefreshTableView();
+                        StatusText.Text = $"Стовпець №{colIndex + 1} перейменовано на «{inputBox.Text.Trim()}».";
+                    }
+                }
             }
         }
 

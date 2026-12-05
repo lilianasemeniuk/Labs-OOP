@@ -41,6 +41,11 @@
         </StatusBar>
 
         <DataGrid x:Name="MainDataGrid"
+                  HorizontalAlignment="Left"
+                  VerticalAlignment="Top"
+                  Background="White"
+                  BorderThickness="0,1,1,1"
+                  BorderBrush="#C0C0C0"
                   AutoGenerateColumns="True"
                   CanUserAddRows="False"
                   CanUserDeleteRows="False"
@@ -56,6 +61,14 @@
                   LoadingRow="MainDataGrid_LoadingRow"
                   BeginningEdit="MainDataGrid_BeginningEdit"
                   CellEditEnding="MainDataGrid_CellEditEnding"
-                  PreviewKeyDown="MainDataGrid_PreviewKeyDown"/>
+                  PreviewKeyDown="MainDataGrid_PreviewKeyDown">
+
+            <DataGrid.ColumnHeaderStyle>
+                <Style TargetType="DataGridColumnHeader">
+                    <EventSetter Event="PreviewMouseDoubleClick" Handler="ColumnHeader_PreviewMouseDoubleClick"/>
+                </Style>
+            </DataGrid.ColumnHeaderStyle>
+
+        </DataGrid>
     </DockPanel>
 </Window>
